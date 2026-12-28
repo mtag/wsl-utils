@@ -1,0 +1,67 @@
+#! /bin/bash
+USAGE="[-j:output json] [-c <codeconverter command>] [-s <space replacer char>]"
+FOR_SPACE=" "
+CODE_CONV=""
+OUTPUT=cat
+if [ -t 1 ]; then
+    if type yq >/dev/null 2>&1; then
+	OUTPUT=yq
+    fi
+fi
+
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        -s|--space-char)
+	    FOR_SPACE="$2"; shift; shift;;
+        -s*)
+	    FOR_SPACE="${1#-s}"; shift;;
+	-c|--code-conv)
+	    CODE_CONV="$2"; shift; shift;;
+	-j|--json)
+	    OUTPUT="yq -o json"; shift;;
+	-h|--help|--usage)
+	    echo "$0 ${USAGE}"; exit 0;;
+	*)
+	    echo "[ERROR] Unknown option $1"; echo "$0 ${USAGE}"; exit 1;;
+    esac
+done
+
+if [ -z "${CODE_CONV}" ]; then
+    CODE_CONV=cat
+    CP=$(cd /mnt/c; cmd.exe /c 'chcp' | cut -d: -f2 | cut -c2- | tr -d \\r)
+    if [ "${CP}" != "437" ] || [ "${CP}" != "65001" ] ; then
+	if type iconv > /dev/null 2>&1 ; then
+	    if iconv -l | grep CP${CP}// > /dev/null 2>&1; then
+		CODE_CONV="iconv -f CP${CP} -t utf8"
+	    fi
+	elif type nkf > /dev/null 2>&1 ; then
+	    CODE_CONV=nkf
+	fi
+    fi
+fi
+
+(cd /mnt/c; cmd.exe /c 'chcp 437 && ipconfig /all') \
+    | ${CODE_CONV} \
+    | tr -d \\r \
+    | grep -v '^Active code page: 437' 2>/dev/null \
+    | sed \
+	  -e 's/\s*$//' \
+	  -e 's/[ .]*:/:/' \
+	  -e 's/^\(Windows IP Configuration\)/\1:/' \
+	  -e 's/\(DNS Suffix Search List\|Default Gateway\): \([^ ]*\)$/\1: \n                                       - \2/' \
+	  -e 's/^\( *\)\([^ :][^:]*\)$/\1- \2/' \
+    | grep -v '^$' | \
+if [ "${FOR_SPACE}" = " " ]; then
+    ${OUTPUT}
+else    
+    (while IFS= read -r line
+    do
+	if ! echo "${line}" | grep -E "^([^ ]| *[-])" ; then
+	    name="$(echo "${line}" | cut -d: -f1)"
+	    spaces="$(echo "${name}" | sed -e "s/^\( *\)[^ ].*$/\1/")"
+	    value="$(echo "${line}" | cut -d: -f2-)"
+	    name="$(echo "${name}" | sed -e "s/^${spaces}//" -e "s/[ -]/${FOR_SPACE}/g")"
+	    echo "${spaces}${name}:$value"
+	fi
+    done) | ${OUTPUT}
+fi

@@ -1,0 +1,32 @@
+#! /bin/sh
+ALL='to_entries[].value|select(."Default Gateway" != null)'
+if [ "$1" = "-a" ]; then
+    ipconfig -j | jq "${ALL}"
+    exit 0
+elif [ "$1" = "-c" ]; then
+    FIELDS='."IPv4 Address",."IPv6 Address",."Physical Address"'
+    echo "${FIELDS}" | tr -d '.'
+    ipconfig -j \
+	| jq -r "${ALL}|[${FIELDS}]|@csv" \
+	| sed -e "s/(Preferred)//g" \
+	| tr '-' ':'
+    exit 0
+fi
+
+if [ "$1" = "-m" ]; then
+    TARGET="Physical Address"
+elif [ "$1" = "-6" ]; then
+    TARGET="IPv6 Address"
+else
+    TARGET="IPv4 Address"
+fi
+VALUE="$(ipconfig -j | jq -r \
+'  to_entries[].value '\
+'| select(."Default Gateway" != null)."'"${TARGET}"'" '\
+'| sub("\\(Preferred\\)"; "") '\
+| head -1)"
+
+if [ "$1" = "-m" ]; then
+    VALUE="$(echo "${VALUE}" | tr '-' ':')"
+fi
+echo $VALUE

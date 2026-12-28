@@ -6,3 +6,10 @@
 
     WSL（Windows Subsystem for Linux）のコマンドラインから、ファイル・ディレクトリ・URLをアクティブな Windows GUI セッション上で開くための、macOS open 互換コマンドです。
 
+* ipconfig
+
+    ipconfig.exeを実行し、結果をyaml形式で出力するスクリプトです
+	
+* getHostIp
+
+    ipconfigを実行し、Host(Windows)側のIPアドレスを表示します。
