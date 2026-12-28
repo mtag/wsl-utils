@@ -13,3 +13,7 @@
 * getHostIp
 
     ipconfigを実行し、Host(Windows)側のIPアドレスを表示します。
+
+* op
+
+	1password CLIについてWindowsのコンソールではWindows版, rdpやsshでの接続時にはLinux版を選択するwrapper

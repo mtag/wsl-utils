@@ -1,0 +1,29 @@
+#! /bin/bash
+#echo $* 1>&2
+# Windowsのローカルコンソールセッション上なら 0 (true)、それ以外は 1 (false) を返す
+is_win_console() {
+    # 1. tmux外のSSH接続
+    if [ -z "${TMUX:-}" ] && [ -n "${SSH_CONNECTION:-}" ]; then
+        return 1
+    fi
+
+    # 2. tmux内のSSH接続
+    if [ -n "${TMUX:-}" ] && tmux show-env 2>/dev/null | grep -q "^SSH_CONNECTION="; then
+        return 1
+    fi
+
+    # 3. Windows側のアクティブセッションが console かどうかを確認
+    if query.exe session 2>/dev/null | grep -qiE "^>[[:space:]]*console[[:space:]]"; then
+        return 0
+    fi
+
+    return 1
+}
+if is_win_console; then
+    # Windows local(console)ではWindows Helloが使えるWindows版を使う
+    exec /mnt/c/oss/1password/op.exe "$@" # execが成功すればこの時点で終了
+else
+    # それ以外はlinux版を利用
+    exec /usr/bin/op "$@" # execが成功すればこの時点で終了
+fi
+exit 127 # exec失敗

@@ -14,3 +14,8 @@
 * getHostIp
 
     Run `ipconfig` to display the IP address of the host (Windows) machine.
+
+* op
+
+	A wrapper for the 1Password CLI that selects the Windows version when used in a Windows console,
+	and the Linux version when connected via RDP or SSH.
